@@ -40,6 +40,9 @@ env/
 experiments/*/results/*.npy
 experiments/*/results/*.tif
 
+# Scratch tiles / test inputs at top of experiments/
+experiments/*.npy
+
 # Keep checksums and reports
 !experiments/*/CHECKSUMS.txt
 !experiments/*/*.md

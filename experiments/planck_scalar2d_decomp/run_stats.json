@@ -1,0 +1,12 @@
+{
+  "total": 593,
+  "completed": 592,
+  "skipped": 0,
+  "failed": 1,
+  "errors": [
+    {
+      "combo_id": "rolling_ball_radius200",
+      "error": ""
+    }
+  ]
+}
