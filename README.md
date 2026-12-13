@@ -1,141 +1,139 @@
 # PRIORART
 
-**Systematic Prior Art Generation for Mathematical Method Combinations**
+> **Status: archived, December 2026.** This was an experiment in enumerating
+> combinations of signal-processing methods as defensive prior art. It is no
+> longer developed. The code still works and one sibling project depends on it,
+> so it is kept in a usable state. See [Status and limits](#status-and-limits)
+> before relying on anything here.
 
-PRIORART is the **single source of truth** for feature extraction across all `*vector` projects. By hosting all decomposition, upsampling, and domain-specific methods in one place, we eliminate code duplication and ensure consistency.
+PRIORART is a small Python framework that takes a pipeline of method stages,
+each with a grid of parameter values, enumerates every combination, runs each
+one on an input array, and records the results: a generated listing of every
+combination, SHA256 checksums of the outputs, and a redundancy analysis showing
+which combinations produce the same result.
 
-## Mission
+The original idea is written up in
+[PRIOR_ART_FLOOD_CONCEPT.md](PRIOR_ART_FLOOD_CONCEPT.md), kept as a historical
+document.
 
-> "Let's do this for all math."
-
-Mathematical methods belong to everyone. This project creates a documented, timestamped, checksummed record of method combinations before patent trolls can claim them.
-
-## Architecture
+## What is in the repository
 
 ```
-PRIORART (Single Source of Truth)
-├── core/                           # Domain-agnostic infrastructure
-│   ├── plugin.py                  # Plugin interfaces
-│   ├── registry.py                # Plugin discovery
-│   ├── exhaustive.py              # Combination runner
-│   ├── analysis.py                # Redundancy detection
-│   ├── fingerprinting.py          # Parallel fingerprinting
-│   ├── checksums.py               # SHA256 generation
-│   └── cli.py                     # Unified CLI
-├── domains/                        # Feature extraction by domain
-│   ├── terrain/                   # DEM decomposition + upsampling
-│   ├── astronomy/                 # Galaxy morphology (CAS, Gini-M20)
-│   ├── cmb/                       # CMB power spectrum + statistics
-│   ├── satellite/                 # Texture + spectral indices
-│   └── scalar2d/                  # Generic 2D scalar fields
-└── experiments/                    # Output directories
-
-*vector projects (thin app layers)
-├── terravector                    # Terrain similarity search
-├── astrovector                    # Galaxy classification
-├── cmbvector                      # CMB analysis
-├── satvector                      # Satellite imagery
-└── fieldvector                    # Generic field analysis
+priorart/
+├── core/
+│   ├── plugin.py          # Method, MethodCategory, Pipeline, DomainPlugin
+│   ├── registry.py        # plugin discovery
+│   ├── exhaustive.py      # combination enumeration and runner
+│   ├── checksums.py       # SHA256 manifests
+│   ├── fingerprinting.py  # statistical fingerprints of outputs
+│   ├── analysis.py        # exact and near-duplicate detection, clustering
+│   ├── decomposition/     # 25 trend/residual decomposition methods
+│   ├── upsampling/        # 17 interpolation methods
+│   └── cli.py
+└── domains/               # terrain, scalar2d, astronomy, cmb, satellite
+experiments/               # generated listings, checksums, run statistics
 ```
 
-## Domains
+### Domains
 
-| Domain | Methods | Use Case |
-|--------|---------|----------|
-| **terrain** | 24 decomposition + 16 upsampling | LiDAR DEMs, terrain features |
-| **astronomy** | CAS, Gini-M20, radial profiles | Galaxy morphology |
-| **cmb** | Power spectrum, Minkowski | Cosmic Microwave Background |
-| **satellite** | GLCM texture, spectral indices | Remote sensing |
-| **scalar2d** | Generic statistical features | Any 2D scalar field |
+| Domain | Pipeline | Combinations |
+|--------|----------|-------------:|
+| `scalar2d` | `decomp_upsample` | 38,545 |
+| `scalar2d` | `decomposition` | 593 |
+| `scalar2d` | `upsampling` | 65 |
+| `terrain` | `decomp_upsample` (same methods as `scalar2d`) | 38,545 |
+| `astronomy` | `morphology` / `profile` / `full_analysis` | 12 / 4 / 48 |
+| `cmb` | `spectrum` / `statistics` / `full_analysis` | 4 / 5 / 20 |
+| `satellite` | `texture` / `spectral` / `full_analysis` | 9 / 2 / 18 |
 
-## Quick Start
+The 38,545 figure is 593 decomposition settings (25 methods) times 65
+upsampling settings (17 methods). `terrain` and `scalar2d` expose the same
+pipeline, so there is one large combination space in this repository, not two.
 
-### Installation
+## Status and limits
+
+**What was run.** Every run lives under `experiments/<run>/` with its generated
+listing (`documentation/`), `run_stats.json` where the run finished, and a
+`CHECKSUMS.txt` manifest of the outputs (under `results/` for `cmb_results`).
+
+| Run | Input | Pipeline | Completed |
+|-----|-------|----------|-----------|
+| `cmb_results` | 256×256 test array | cmb `full_analysis` | 20 of 20 |
+| `tile_test_cmb` | one 64×64 Planck tile | cmb `full_analysis` | 20 of 20 |
+| `tile_decomp` | one 64×64 Planck tile | scalar2d `decomposition` | 593 of 593 |
+| `tile_upsample` | one 64×64 Planck tile | scalar2d `upsampling` | 65 of 65 |
+| `tile_full` | one 64×64 Planck tile | scalar2d `decomp_upsample` | 38,545 of 38,545 |
+| `planck_cmb_full` | 1024×2048 Planck map | cmb `full_analysis` | 20 of 20 |
+| `planck_scalar2d_decomp` | 1024×2048 Planck map | scalar2d `decomposition` | 592 of 593 |
+| `planck_scalar2d_full` | 1024×2048 Planck map | scalar2d `decomp_upsample` | 1,844 of 38,545 |
+
+The only complete run of the large pipeline is on a single 64×64 tile. The
+full-map run stopped at about 5% and was not completed.
+
+The raw output arrays (about 173 GB) were deleted when the project was
+archived. The checksum manifests remain. The input arrays are not in the
+repository, so the manifests record what was produced but cannot be reproduced
+from a clone alone.
+
+**What was not built.**
+
+- The patent-claim text generator described in the concept document. The
+  output is a list of combination identifiers such as
+  `gaussian_sigma5___bicubic_scale4`, plus the code that runs them.
+- Anything beyond 2D image and field processing. "All math" was the ambition,
+  not the result.
+- Tests.
+
+**Limits of the premise.** This is not legal advice, and none of it has been
+reviewed by a patent attorney.
+
+- Material counts as prior art only once it is publicly accessible. Nothing in
+  a private repository has that effect, and git commit dates are self-asserted
+  rather than independently witnessed.
+- The combinations enumerated here are known methods applied with ordinary
+  parameter values. Combinations of that kind are generally treated as obvious
+  already, so listing them adds little protection.
+- A reference has to be findable by someone looking for it. Tens of thousands
+  of machine-generated identifiers are harder to find than one clear
+  description of a method.
+- The redundancy analysis in DIVERGE points the same way: its 39,731
+  combinations reduced to about 20 distinct clusters, so a combination count
+  overstates how much is being disclosed.
+
+## Using the code
 
 ```bash
-git clone https://github.com/bshepp/PRIORART
-cd PRIORART
-pip install -e .
+pip install -e .            # core
+pip install -e ".[full]"    # adds PyWavelets, OpenCV, scikit-learn
 ```
-
-### List Available Domains
 
 ```bash
-python -m priorart domains
+python -m priorart domains                  # list domains and pipelines
+python -m priorart info scalar2d -v         # methods and parameter grids
 
-# Output:
-# PRIORART Domain Registry
-# ========================
-# Domain: terrain
-#   Pipelines: decomp_upsample
-#     - decomp_upsample: 39,731 combinations
-# ...
+# Run a pipeline; outputs go to <out>/results/, the listing to <out>/documentation/
+python -m priorart run input.npy -d scalar2d -p decomposition -o out/
+python -m priorart run input.npy -d scalar2d -o out/ --doc-only
+
+# Point these at the results/ folder, not the run folder
+python -m priorart checksums out/results -o out/CHECKSUMS.txt
+python -m priorart fingerprint out/results --workers 4
+python -m priorart analyze out/results --checksums out/CHECKSUMS.txt -o out/REDUNDANCY_REPORT.md
 ```
 
-### Show Domain Details
+The input is a 2D NumPy array saved as `.npy`. The full `decomp_upsample`
+pipeline writes one array per combination, upsampled by up to 8×, so disk use
+grows quickly with input size.
 
-```bash
-python -m priorart info terrain -v
-```
-
-### Run Exhaustive Exploration
-
-```bash
-# Generate test data
-python -c "import numpy as np; np.save('test.npy', np.random.randn(256, 256))"
-
-# Run all combinations
-python -m priorart run test.npy -d terrain -o results/
-
-# Or just documentation
-python -m priorart run test.npy -d terrain -o results/ --doc-only
-```
-
-### Generate Checksums
-
-```bash
-python -m priorart checksums results/results/
-```
-
-### Run Redundancy Analysis
-
-```bash
-python -m priorart analyze results/results/ \
-    --checksums results/results/CHECKSUMS.txt \
-    -o results/REDUNDANCY_REPORT.md
-```
-
-### Parallel Fingerprinting
-
-```bash
-python -m priorart fingerprint results/results/ \
-    --workers 4 \
-    --checkpoint results/fingerprints.json
-```
-
-## Importing from *vector Projects
-
-After migration, `*vector` projects import from PRIORART:
+### As a library
 
 ```python
-# In terravector
-from priorart.core.decomposition import run_decomposition
+from priorart.core.decomposition import run_decomposition, list_decompositions
 from priorart.core.upsampling import run_upsampling
-from priorart.domains.terrain import TerrainPlugin
-
-# In astrovector
-from priorart.domains.astronomy import (
-    compute_concentration,
-    compute_asymmetry,
-    compute_gini,
-)
+from priorart.domains.cmb import CMBPlugin
 ```
 
-See [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md) for detailed instructions.
-
-## Plugin System
-
-Create your own domain plugin:
+### Writing a domain plugin
 
 ```python
 from priorart.core import DomainPlugin, Pipeline, MethodCategory, Method
@@ -144,11 +142,11 @@ class MyDomainPlugin(DomainPlugin):
     @property
     def name(self) -> str:
         return "mydomain"
-    
+
     @property
     def description(self) -> str:
         return "My custom domain"
-    
+
     def get_pipelines(self):
         category = MethodCategory(name='features')
         category.register(Method(
@@ -159,65 +157,20 @@ class MyDomainPlugin(DomainPlugin):
         ))
         return [Pipeline(name='main', stages=[category])]
 
-# Register for auto-discovery
-PLUGIN = MyDomainPlugin()
+PLUGIN = MyDomainPlugin()   # picked up by auto-discovery
 ```
 
-## Prior Art Strategy
+## Related projects
 
-1. **Exhaustive Exploration**: Every parameter combination is tested
-2. **SHA256 Checksums**: Cryptographic proof of output content
-3. **Git Timestamps**: Commit dates establish priority
-4. **Apache 2.0 License**: Explicit patent grant with retaliation clause
-5. **Public Publication**: GitHub provides accessible evidence
-
-## Proven at Scale
-
-PRIORART's infrastructure has been tested on:
-- **39,731 combinations** in the terrain domain
-- **4.28 TB** of generated outputs
-- **20 distinct clusters** identified via redundancy analysis
-
-See [DIVERGE/PRIOR_ART.md](https://github.com/bshepp/DIVERGE) for the full terrain prior art.
-
-## Related Projects
-
-- [DIVERGE](https://github.com/bshepp/DIVERGE) - Prior art for terrain/LiDAR (4.28 TB)
-- [terravector](https://github.com/bshepp/terravector) - Terrain patch similarity search
-- [astrovector](https://github.com/bshepp/astrovector) - Galaxy morphology analysis
-- [cmbvector](https://github.com/bshepp/cmbvector) - CMB analysis
-- [satvector](https://github.com/bshepp/satvector) - Satellite imagery analysis
+- [DIVERGE / RESIDUALS](https://github.com/bshepp/DIVERGE) is where the
+  terrain sweep was actually carried out: 39,731 combinations on LiDAR
+  elevation data, 4.28 TB of outputs, and the finding that they reduce to about
+  20 distinct clusters. Those numbers belong to that project, not this one.
+- `cmbvector` imports `priorart.domains.cmb` and `priorart.core.decomposition`.
+  It is the only project that depends on this package. The wider plan to move
+  every `*vector` project onto it, described in
+  [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md), was not carried out.
 
 ## License
 
-Apache 2.0 - See [LICENSE](LICENSE)
-
-The Apache 2.0 license provides:
-- Explicit patent grant (Section 3)
-- Patent retaliation clause (if you sue, you lose the license)
-- Clear attribution requirements
-
-## Citation
-
-```bibtex
-@software{priorart2026,
-  author = {PRIORART Contributors},
-  title = {PRIORART: Prior Art Generation Framework},
-  year = {2026},
-  url = {https://github.com/bshepp/PRIORART}
-}
-```
-
-## Philosophy
-
-Every combination of mathematical methods documented here is:
-- **Public**: Available to anyone
-- **Timestamped**: Priority established by git history
-- **Verifiable**: Checksums prove content
-- **Unpatentable**: Prior art defeats novelty claims
-
-This is a minefield for patent trolls. Step carefully.
-
----
-
-*Built with NumPy, SciPy, scikit-image, PyWavelets, and OpenCV.*
+Apache 2.0. See [LICENSE](LICENSE).

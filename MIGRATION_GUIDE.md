@@ -1,5 +1,9 @@
 # PRIORART Migration Guide
 
+> **Status, December 2026:** this migration was planned but mostly not carried
+> out. Only `cmbvector` imports from PRIORART. The other `*vector` projects
+> still use their own feature code. The guide is kept for reference.
+
 This guide explains how to migrate `*vector` projects to use PRIORART as the single source of truth for feature extraction.
 
 ## Why Migrate?
