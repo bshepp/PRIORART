@@ -64,10 +64,26 @@ listing (`documentation/`), `run_stats.json` where the run finished, and a
 | `tile_full` | one 64×64 Planck tile | scalar2d `decomp_upsample` | 38,545 of 38,545 |
 | `planck_cmb_full` | 1024×2048 Planck map | cmb `full_analysis` | 20 of 20 |
 | `planck_scalar2d_decomp` | 1024×2048 Planck map | scalar2d `decomposition` | 592 of 593 |
-| `planck_scalar2d_full` | 1024×2048 Planck map | scalar2d `decomp_upsample` | 1,844 of 38,545 |
+| `planck_scalar2d_full` | 1024×2048 Planck map | scalar2d `decomp_upsample` | 760 of 38,545 |
 
-The only complete run of the large pipeline is on a single 64×64 tile. The
-full-map run stopped at about 5% and was not completed.
+The only complete run of the large pipeline is on a single 64×64 tile.
+
+The full-map run could not have finished on the drive it ran on. Each output
+is the 1024×2048 map upsampled 2×, 4× or 8× and saved as float32 (34 MB,
+134 MB or 537 MB), so the 38,545 outputs come to about 8.3 TB. The drive filled
+after 760 outputs (about 164 GB, 2% of the run). The next 1,084 files were
+written as 128-byte stubs holding a NumPy header and no data, and the run was
+stopped at combination 2,120. An earlier version of this README counted the
+stubs as outputs and reported 1,844; they were removed from the manifest on
+2026-12-13.
+
+Two smaller gaps in the Planck runs:
+
+- `rolling_ball_radius200` failed in `planck_scalar2d_decomp` with an empty
+  error message.
+- The fingerprint and redundancy-analysis steps produced nothing. The runner
+  script pointed them at the run folder instead of `results/`, so they found
+  no files, and the analysis then crashed on the empty input.
 
 The raw output arrays (about 173 GB) were deleted when the project was
 archived. The checksum manifests remain. The input arrays are not in the
@@ -86,9 +102,10 @@ from a clone alone.
 **Limits of the premise.** This is not legal advice, and none of it has been
 reviewed by a patent attorney.
 
-- Material counts as prior art only once it is publicly accessible. Nothing in
-  a private repository has that effect, and git commit dates are self-asserted
-  rather than independently witnessed.
+- Material counts as prior art only once it is publicly accessible. This
+  repository was private until December 2026, so nothing in it had that effect
+  before then, and git commit dates are self-asserted rather than
+  independently witnessed.
 - The combinations enumerated here are known methods applied with ordinary
   parameter values. Combinations of that kind are generally treated as obvious
   already, so listing them adds little protection.
@@ -170,6 +187,8 @@ PLUGIN = MyDomainPlugin()   # picked up by auto-discovery
   that code was copied into `cmbvector` itself, so nothing depends on this
   package now. The wider plan to move every `*vector` project onto it,
   described in [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md), was not carried out.
+  `cmbvector` also holds the Planck map the runs above used, and any follow-up
+  on the full-map sweep belongs there, not here.
 
 ## License
 
