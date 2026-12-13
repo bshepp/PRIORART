@@ -2,9 +2,8 @@
 
 > **Status: archived, December 2026.** This was an experiment in enumerating
 > combinations of signal-processing methods as defensive prior art. It is no
-> longer developed. The code still works and one sibling project depends on it,
-> so it is kept in a usable state. See [Status and limits](#status-and-limits)
-> before relying on anything here.
+> longer developed. The code still works, and no other project depends on it.
+> See [Status and limits](#status-and-limits) before relying on anything here.
 
 PRIORART is a small Python framework that takes a pipeline of method stages,
 each with a grid of parameter values, enumerates every combination, runs each
@@ -166,10 +165,11 @@ PLUGIN = MyDomainPlugin()   # picked up by auto-discovery
   terrain sweep was actually carried out: 39,731 combinations on LiDAR
   elevation data, 4.28 TB of outputs, and the finding that they reduce to about
   20 distinct clusters. Those numbers belong to that project, not this one.
-- `cmbvector` imports `priorart.domains.cmb` and `priorart.core.decomposition`.
-  It is the only project that depends on this package. The wider plan to move
-  every `*vector` project onto it, described in
-  [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md), was not carried out.
+- `cmbvector` was the only project that imported this package
+  (`priorart.domains.cmb` and `priorart.core.decomposition`). In December 2026
+  that code was copied into `cmbvector` itself, so nothing depends on this
+  package now. The wider plan to move every `*vector` project onto it,
+  described in [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md), was not carried out.
 
 ## License
 
